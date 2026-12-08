@@ -86,7 +86,7 @@ class ReefVistaClient:
     async def server_version(self) -> str | None:
         """Version of the ReefVista server (from `initialize`)."""
         result = await self._rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
-                                                "clientInfo": {"name": "home-assistant-reefvista", "version": "0.1.1"}})
+                                                "clientInfo": {"name": "home-assistant-reefvista", "version": "0.1.2"}})
         return result.get("serverInfo", {}).get("version")
 
     async def call(self, tool: str, arguments: dict[str, Any] | None = None) -> Any:
