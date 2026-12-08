@@ -45,4 +45,5 @@ Usa le issue e le discussioni del repository principale: https://github.com/reef
 
 ## Licenza
 
-GPL-3.0-or-later, come ReefVista. Vedi [LICENSE](LICENSE). Il nome „ReefVista“ e l'icona dell'app non rientrano nella licenza.
+GPL-3.0-or-later, come ReefVista. Vedi [LICENSE](LICENSE). I contributi sono rilasciati con la stessa licenza; per questo
+repository non serve un accordo per i contributori. Il nome „ReefVista“ e l'icona dell'app non rientrano nella licenza.

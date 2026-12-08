@@ -37,5 +37,7 @@ CI: `tests.yml` (pytest), `validate.yml` (hassfest, HACS action). Actions pinned
 - No dependencies beyond Home Assistant itself (`requirements` stays empty).
 - Every user-visible text in German, Italian and English (`translations/*.json`); address the user informally (du/tu).
 - Tests use invented values only; never personal values, addresses or keys.
+- License GPL-3.0-or-later **without a CLA** (decision of the maintainer: the integration is not part of a paid app); contributions
+  are made under the repository's license.
 - Version in `manifest.json`; a release is a tag `v<version>` with a GitHub release (HACS reads it).
 - Commits and pull requests in English, with the AI trailers and the “AI Process Reflection” block as in ReefVista.
