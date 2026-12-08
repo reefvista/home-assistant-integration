@@ -10,6 +10,7 @@ Jeder Sensor hat als Attribute:
 
 - `measured_at` – wann der Wert gemessen wurde (nicht, wann Home Assistant gefragt hat)
 - `target_min`, `target_max` – dein Zielbereich aus ReefVista
+- `source` – `test` (Heimtest) oder `icp`: Ein Wert, den du nie zu Hause getestet hast, kommt aus der neuesten ICP-Analyse, die ihn gemessen hat (nicht „nicht nachweisbar“), mit dem Datum der Probe; dann auch `lab` und `analysis_number`. Sobald es einen Heimtest-Wert gibt, gilt dieser.
 - `rating` – `in_range`, `near_low` / `near_high` (knapp daneben, in ReefVista gold), `low` / `high` (außerhalb), `no_range`
 
 Ein Sensor **Letzte Messung** zeigt die Zeit der letzten Messung je Becken.

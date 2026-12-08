@@ -21,6 +21,10 @@ TOKEN = "rv_test-key"
 TIME_1 = 1767348000
 TIME_2 = 1767254400
 
+# sampling dates of two invented ICP analyses: 2025-12-01 and 2026-02-01 (after the home tests), 10:00 UTC
+ICP_OLD = 1764583200
+ICP_NEW = 1769940000
+
 TANKS = [{"id": 1, "name": "Demo Reef", "volume": 300, "sortOrder": 0},
          {"id": 2, "name": "Frag Tank", "volume": 80, "sortOrder": 1}]
 
@@ -44,9 +48,27 @@ def overview(tank_id: int) -> dict[str, Any]:
             {"id": "phosphate", "name": "Phosphat", "unit": "mg/l", "decimals": 3, "min": 0.02, "max": 0.1},
             {"id": "temperature", "name": "Temperatur", "unit": "°C", "decimals": 1, "min": 24, "max": 27},
             {"id": "ph", "name": "pH", "unit": "", "decimals": 1, "min": 7.8, "max": 8.5, "active": False},
+            {"id": "sr", "name": "Strontium", "unit": "mg/l", "decimals": 1, "min": 7, "max": 10, "additional": True},
+            {"id": "iodine", "name": "Iod", "unit": "mg/l", "decimals": 3, "min": 0.05, "max": 0.09, "additional": True},
+            {"id": "sio4", "name": "Silikat", "unit": "mg/l", "decimals": 2, "max": 0.5, "additional": True},
         ],
         "settings": {"tankName": next(t["name"] for t in TANKS if t["id"] == tank_id)},
     }
+
+
+def icp_analyses() -> list[dict[str, Any]]:
+    """Two invented lab analyses, newest sample first (like the server)."""
+    return [
+        {"id": "fm-1002", "lab": "Fauna Marin", "number": "1002", "date": ICP_NEW, "analysisDate": ICP_NEW + 259200,
+         "values": [{"element": "sr", "status": "measured", "value": 11.2},
+                    {"element": "ca", "status": "measured", "value": 470},
+                    {"element": "i", "status": "notDetectable"},
+                    {"element": "po4", "status": "notMeasured"},
+                    {"element": "sio4", "status": "measured", "value": 0.3}]},
+        {"id": "tm-2001", "lab": "Tropic Marin", "number": "2001", "date": ICP_OLD,
+         "values": [{"element": "sr", "status": "measured", "value": 8.4},
+                    {"element": "i", "status": "measured", "value": 0.061}]},
+    ]
 
 
 class FakeServer:
@@ -55,6 +77,7 @@ class FakeServer:
     def __init__(self) -> None:
         self.overviews = {t["id"]: overview(t["id"]) for t in TANKS}
         self.tanks = copy.deepcopy(TANKS)
+        self.icp = {1: icp_analyses(), 2: []}
         self.status = 200
         self.calls: list[dict[str, Any]] = []
 
@@ -67,7 +90,8 @@ class FakeServer:
             result = {"protocolVersion": "2025-06-18", "serverInfo": {"name": "reefvista", "version": "2026.12.0"}}
         else:
             name, args = data["params"]["name"], data["params"]["arguments"]
-            answer = self.tanks if name == "list_tanks" else self.overviews[args["tank"]]
+            answer = (self.tanks if name == "list_tanks" else self.icp[args["tank"]] if name == "list_icp_analyses"
+                      else self.overviews[args["tank"]])
             result = {"content": [{"type": "text", "text": json.dumps(answer)}], "isError": False}
         return AiohttpClientMockResponse(method, url, json={"jsonrpc": "2.0", "id": rpc_id, "result": result})
 

@@ -24,6 +24,30 @@ ICON_KEYS = {
 }
 
 
+# ICP element of a parameter whose ID differs from the element's key; the lab-only values of ReefVista (Mo, Ba, Li …) use the
+# element's key as their ID, in the same unit. Silicate has no ICP stand-in: the labs give SiO₂, the app SiO₄ (like the apps).
+ICP_ELEMENT = {"calcium": "ca", "magnesium": "mg", "potassium": "k", "nitrate": "no3", "phosphate": "po4", "iodine": "i",
+               "boron": "b"}
+NO_ICP = {"sio4", "temperature", "density", "relativeDensity", "salinity", "ph", "kh", "o2", "orp", "conductivity", "nh4"}
+
+SOURCE_TEST = "test"
+SOURCE_ICP = "icp"
+
+
+def icp_reading(parameter_id: str, analyses: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Value of the newest ICP sample that measured the parameter's element (not "not detectable"), or None."""
+    if parameter_id in NO_ICP:
+        return None
+    element = ICP_ELEMENT.get(parameter_id, parameter_id)
+    for analysis in sorted(analyses, key=lambda a: a.get("date") or 0, reverse=True):
+        for value in analysis.get("values") or []:
+            if value.get("element") == element and value.get("status") == "measured" \
+                    and isinstance(value.get("value"), (int, float)):
+                return {"value": value["value"], "time": analysis.get("date"), "lab": analysis.get("lab"),
+                        "analysis_number": analysis.get("number") or analysis.get("id")}
+    return None
+
+
 def icon_key(parameter_id: str) -> str | None:
     """Translation key that selects the symbol of a parameter."""
     if parameter_id == "temperature":
@@ -120,7 +144,12 @@ class ValueSensor(ReefVistaEntity, SensorEntity):
         return {}
 
     def _reading(self) -> dict[str, Any]:
-        return ((self.overview or {}).get("latestPerValue") or {}).get(self.parameter_id) or {}
+        """Latest home-test value; only if there never was one, the newest ICP value of the element (with source "icp")."""
+        test = ((self.overview or {}).get("latestPerValue") or {}).get(self.parameter_id) or {}
+        if isinstance(test.get("value"), (int, float)):
+            return {**test, "source": SOURCE_TEST}
+        icp = icp_reading(self.parameter_id, self.coordinator.data.icp.get(self.tank_id, []))
+        return {**icp, "source": SOURCE_ICP} if icp else {}
 
     @property
     def available(self) -> bool:
@@ -136,12 +165,17 @@ class ValueSensor(ReefVistaEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         parameter, reading = self._parameter(), self._reading()
         low, high = parameter.get("min"), parameter.get("max")
-        return {
+        attributes = {
             "measured_at": _time(reading.get("time")),
+            "source": reading.get("source"),
             "target_min": low,
             "target_max": high,
             "rating": rate(self.native_value, low, high),
         }
+        if reading.get("source") == SOURCE_ICP:
+            attributes["lab"] = reading.get("lab")
+            attributes["analysis_number"] = reading.get("analysis_number")
+        return attributes
 
 
 class LatestMeasurementSensor(ReefVistaEntity, SensorEntity):

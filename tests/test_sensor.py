@@ -10,7 +10,7 @@ from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.reefvista.const import CONF_SCAN_MINUTES, CONF_STATISTICS, DOMAIN
 
-from .conftest import TIME_1, TIME_2
+from .conftest import ICP_NEW, ICP_OLD, TIME_1, TIME_2
 
 
 async def setup(hass: HomeAssistant, entry) -> None:
@@ -29,6 +29,8 @@ async def test_values_of_each_tank(hass: HomeAssistant, server, entry) -> None:
     assert calcium.attributes["target_min"] == 400
     assert calcium.attributes["target_max"] == 450
     assert calcium.attributes["rating"] == "in_range"
+    assert calcium.attributes["source"] == "test"
+    assert "lab" not in calcium.attributes
     # no statistics by default: no graphs with the time of the query instead of the time of the measurement
     assert "state_class" not in calcium.attributes
 
@@ -50,6 +52,49 @@ async def test_never_measured_and_switched_off(hass: HomeAssistant, server, entr
     assert hass.states.get("sensor.demo_reef_ph") is None
 
 
+async def test_icp_value_when_there_is_no_home_test(hass: HomeAssistant, server, entry) -> None:
+    await setup(hass, entry)
+    # never tested at home: the newest analysis that measured strontium, dated by its sample
+    strontium = hass.states.get("sensor.demo_reef_strontium")
+    assert strontium.state == "11.2"
+    assert strontium.attributes["source"] == "icp"
+    assert strontium.attributes["measured_at"] == dt_util.utc_from_timestamp(ICP_NEW)
+    assert strontium.attributes["lab"] == "Fauna Marin"
+    assert strontium.attributes["analysis_number"] == "1002"
+    assert strontium.attributes["rating"] == "high"  # 11.2 is more than 25 % of the width above 10
+    # iodine was not detectable in the newest analysis: the older one that measured it
+    iodine = hass.states.get("sensor.demo_reef_iod")
+    assert iodine.state == "0.061"
+    assert iodine.attributes["measured_at"] == dt_util.utc_from_timestamp(ICP_OLD)
+    assert iodine.attributes["lab"] == "Tropic Marin"
+    # a home test wins even if the analysis is newer (calcium 430 from the test, not 470 from the lab)
+    assert hass.states.get("sensor.demo_reef_calcium").state == "430"
+    # the labs give silicate as SiO₂, the app SiO₄: no stand-in
+    assert hass.states.get("sensor.demo_reef_silikat").state == "unknown"
+    # no analyses in the other tank
+    assert hass.states.get("sensor.frag_tank_strontium").state == "unknown"
+
+
+async def test_not_detectable_is_no_value(hass: HomeAssistant, server, entry) -> None:
+    server.icp[1] = server.icp[1][:1]
+    await setup(hass, entry)
+    iodine = hass.states.get("sensor.demo_reef_iod")
+    assert iodine.state == "unknown"
+    assert iodine.attributes["source"] is None
+    assert iodine.attributes["rating"] is None
+
+
+async def test_home_test_replaces_the_icp_value(hass: HomeAssistant, server, entry) -> None:
+    await setup(hass, entry)
+    server.overviews[1]["latestPerValue"]["sr"] = {"time": TIME_1, "value": 8.0}
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+    await hass.async_block_till_done()
+    strontium = hass.states.get("sensor.demo_reef_strontium")
+    assert strontium.state == "8.0"
+    assert strontium.attributes["source"] == "test"
+    assert "analysis_number" not in strontium.attributes
+
+
 async def test_latest_measurement_and_devices(hass: HomeAssistant, server, entry) -> None:
     await setup(hass, entry)
     latest = hass.states.get("sensor.demo_reef_latest_measurement")
@@ -64,7 +109,8 @@ async def test_new_value_and_new_parameter(hass: HomeAssistant, server, entry) -
     await setup(hass, entry)
     tank = server.overviews[1]
     tank["latestPerValue"]["calcium"] = {"time": TIME_1 + 3600, "value": 380}
-    tank["parameters"].append({"id": "iodine", "name": "Iod", "unit": "mg/l", "decimals": 3, "min": 0.05, "max": 0.09})
+    tank["parameters"].append({"id": "boron", "name": "Bor", "unit": "mg/l", "decimals": 2, "min": 3.8, "max": 5.5})
+    tank["latestPerValue"]["boron"] = {"time": TIME_1, "value": 4.4}
     tank["latestPerValue"]["iodine"] = {"time": TIME_1, "value": 0.06}
 
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
@@ -73,6 +119,8 @@ async def test_new_value_and_new_parameter(hass: HomeAssistant, server, entry) -
     assert hass.states.get("sensor.demo_reef_calcium").state == "380"
     assert hass.states.get("sensor.demo_reef_calcium").attributes["rating"] == "low"
     assert hass.states.get("sensor.demo_reef_iod").state == "0.06"
+    assert hass.states.get("sensor.demo_reef_iod").attributes["source"] == "test"
+    assert hass.states.get("sensor.demo_reef_bor").state == "4.4"
 
 
 async def test_statistics_when_switched_on(hass: HomeAssistant, server, entry) -> None:

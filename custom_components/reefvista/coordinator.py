@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 import logging
 from typing import Any
@@ -20,16 +20,17 @@ _LOGGER = logging.getLogger(__name__)
 
 @dataclass
 class ReefVistaData:
-    """Answer of one update: the overview of every tank, by tank ID."""
+    """Answer of one update: the overview and the ICP analyses (newest first) of every tank, by tank ID."""
 
     tanks: dict[int, dict[str, Any]]
+    icp: dict[int, list[dict[str, Any]]] = field(default_factory=dict)
 
 
 type ReefVistaConfigEntry = ConfigEntry[ReefVistaCoordinator]
 
 
 class ReefVistaCoordinator(DataUpdateCoordinator[ReefVistaData]):
-    """Asks the server for the overview of every tank."""
+    """Asks the server for the overview and the ICP analyses of every tank."""
 
     config_entry: ReefVistaConfigEntry
 
@@ -50,7 +51,8 @@ class ReefVistaCoordinator(DataUpdateCoordinator[ReefVistaData]):
     async def _async_update_data(self) -> ReefVistaData:
         try:
             tanks = await self.client.tanks()
-            return ReefVistaData({tank["id"]: await self.client.overview(tank["id"]) for tank in tanks})
+            return ReefVistaData({tank["id"]: await self.client.overview(tank["id"]) for tank in tanks},
+                                 {tank["id"]: await self.client.icp_analyses(tank["id"]) for tank in tanks})
         except InvalidAuth as err:
             raise ConfigEntryAuthFailed from err
         except HostNotAllowed as err:

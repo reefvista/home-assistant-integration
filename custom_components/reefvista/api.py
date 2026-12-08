@@ -114,3 +114,10 @@ class ReefVistaClient:
         if not isinstance(overview, dict):
             raise ReefVistaError("Unexpected answer")
         return overview
+
+    async def icp_analyses(self, tank: int) -> list[dict[str, Any]]:
+        """ICP lab analyses of one tank, newest sample first, with every element's value and status."""
+        analyses = await self.call("list_icp_analyses", {"tank": tank})
+        if not isinstance(analyses, list):
+            raise ReefVistaError("Unexpected answer")
+        return analyses
