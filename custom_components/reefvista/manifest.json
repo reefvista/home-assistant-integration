@@ -1,7 +1,7 @@
 {
   "domain": "reefvista",
   "name": "ReefVista",
-  "codeowners": [],
+  "codeowners": ["@DonPinuccio"],
   "config_flow": true,
   "documentation": "https://github.com/reefvista/home-assistant-integration",
   "integration_type": "hub",
