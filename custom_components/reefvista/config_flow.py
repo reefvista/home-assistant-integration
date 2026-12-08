@@ -43,6 +43,10 @@ TOKEN_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)
 ADDON_HOST = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 
 
+# example addresses shown under the address field (hassfest wants no URLs inside translation strings)
+EXAMPLE_ADDRESSES = {"example_home": "http://192.168.1.10:8585", "example_internet": "https://reef.example.com"}
+
+
 class ReefVistaConfigFlow(ConfigFlow, domain=DOMAIN):
     """Asks for the server address and a read key of ReefVista."""
 
@@ -79,6 +83,7 @@ class ReefVistaConfigFlow(ConfigFlow, domain=DOMAIN):
             errors["base"] = error
         schema = vol.Schema({vol.Required(CONF_URL): str, vol.Required(CONF_TOKEN): TOKEN_SELECTOR})
         return self.async_show_form(step_id="user", data_schema=self.add_suggested_values_to_schema(schema, user_input),
+                                    description_placeholders=EXAMPLE_ADDRESSES,
                                     errors=errors)
 
     async def async_step_hassio(self, discovery_info: HassioServiceInfo) -> ConfigFlowResult:

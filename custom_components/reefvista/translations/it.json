@@ -9,7 +9,7 @@
           "token": "Chiave di lettura"
         },
         "data_description": {
-          "url": "Indirizzo del server ReefVista, ad es. http://192.168.1.10:8585 o https://reef.example.com",
+          "url": "Indirizzo del server ReefVista, ad es. {example_home} o {example_internet}",
           "token": "La chiave che inizia con rv_, mostrata una sola volta quando la crei"
         }
       },

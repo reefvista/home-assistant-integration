@@ -25,4 +25,4 @@ jobs:
           category: integration
           # brands: the icon ships in custom_components/reefvista/brand (served by Home Assistant itself),
           # not in home-assistant/brands
-          ignore: brands
+          ignore: brands issues
