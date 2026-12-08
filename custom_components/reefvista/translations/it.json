@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collega ReefVista",
+        "description": "Crea una chiave di lettura in ReefVista in Impostazioni → Agenti IA (MCP). Può solo leggere, mai modificare nulla.",
+        "data": { "url": "Indirizzo del server", "token": "Chiave di lettura" },
+        "data_description": {
+          "url": "Indirizzo del server ReefVista, ad es. http://192.168.1.10:8585 o https://reef.example.com",
+          "token": "La chiave che inizia con rv_, mostrata una sola volta quando la crei"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nuova chiave di lettura",
+        "description": "La chiave di lettura per {url} non funziona più (revocata in ReefVista?). Creane una nuova in Impostazioni → Agenti IA (MCP).",
+        "data": { "token": "Chiave di lettura" }
+      }
+    },
+    "error": {
+      "cannot_connect": "Il server non è raggiungibile. Controlla indirizzo e porta.",
+      "invalid_auth": "La chiave di lettura è sbagliata o è stata revocata.",
+      "host_not_allowed": "Il server rifiuta questo indirizzo. Usa il suo indirizzo IP oppure aggiungi il nome agli indirizzi del server in ReefVista.",
+      "unknown": "Risposta inattesa – è un server ReefVista?"
+    },
+    "abort": {
+      "already_configured": "Questo server è già configurato.",
+      "reauth_successful": "La nuova chiave di lettura funziona."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni di ReefVista",
+        "data": { "scan_minutes": "Intervallo di aggiornamento", "statistics": "Statistiche a lungo termine" },
+        "data_description": {
+          "scan_minutes": "Ogni quanto Home Assistant chiede al server i nuovi valori",
+          "statistics": "Spento: niente grafici né statistiche in Home Assistant, lo storico resta in ReefVista. Home Assistant salverebbe l'ora della richiesta, non quella della misurazione."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "latest_measurement": { "name": "Ultima misurazione" }
+    }
+  }
+}

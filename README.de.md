@@ -1,0 +1,48 @@
+[English](README.md) · **Deutsch** · [Italiano](README.it.md)
+
+# ReefVista für Home Assistant
+
+Zeigt die letzten Wasserwerte deines Riffaquariums aus [ReefVista](https://github.com/reefvista/reefvista) in Home Assistant:
+Calcium, Magnesium, KH, Nitrat, Phosphat, Kalium, Temperatur, Salinität und alle weiteren Testparameter, die du in ReefVista
+eingeschaltet hast – ein Gerät je Becken.
+
+Jeder Sensor hat als Attribute:
+
+- `measured_at` – wann der Wert gemessen wurde (nicht, wann Home Assistant gefragt hat)
+- `target_min`, `target_max` – dein Zielbereich aus ReefVista
+- `rating` – `in_range`, `near_low` / `near_high` (knapp daneben, in ReefVista gold), `low` / `high` (außerhalb), `no_range`
+
+Ein Sensor **Letzte Messung** zeigt die Zeit der letzten Messung je Becken.
+
+Die Integration liest nur. Sie nutzt den Lese-Schlüssel des MCP-Zugangs von ReefVista, der sonst nichts auf dem Server öffnet.
+
+## Warum keine Grafiken
+
+Ab Werk haben die Sensoren keine Langzeitstatistik. Home Assistant speichert die Zeit, zu der es nach einem Wert gefragt hat, nicht die
+Zeit der Messung; ein Test vom Morgen erschiene in Grafiken erst bei der nächsten Abfrage. Der Verlauf mit den echten Zeiten bleibt in
+ReefVista. Wer die Statistik trotzdem will, schaltet sie in den Optionen der Integration ein.
+
+## Installieren
+
+Du brauchst einen ReefVista-Server (Version 2026.12.0 oder neuer), den Home Assistant erreicht – z. B. das
+[ReefVista-Add-on](https://github.com/reefvista/home-assistant-addon).
+
+1. In HACS dieses Repository als benutzerdefiniertes Repository hinzufügen (Typ *Integration*):
+   `https://github.com/reefvista/home-assistant-integration`
+2. **ReefVista** installieren und Home Assistant neu starten.
+3. In ReefVista unter **Einstellungen → KI-Agenten (MCP)** einen Lese-Schlüssel anlegen.
+4. In Home Assistant unter **Einstellungen → Geräte & Dienste → Integration hinzufügen → ReefVista** die Server-Adresse
+   (z. B. `http://192.168.1.10:8585`) und den Lese-Schlüssel eintragen.
+
+In den Optionen stellst du ein, wie oft Home Assistant den Server fragt (Vorgabe alle 30 Minuten), und schaltest die Statistik ein.
+
+Lehnt der Server die Adresse ab („Der Server lehnt diese Adresse ab“), nimm seine IP-Adresse oder trag den Namen, den du benutzt, in
+ReefVista unter den Server-Adressen ein.
+
+## Fragen und Probleme
+
+Bitte über die Issues und Discussions des Haupt-Repositorys: https://github.com/reefvista/reefvista
+
+## Lizenz
+
+GPL-3.0-or-later, wie ReefVista. Siehe [LICENSE](LICENSE). Der Name „ReefVista“ und das App-Symbol fallen nicht unter die Lizenz.

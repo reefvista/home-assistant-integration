@@ -1,0 +1,48 @@
+**English** · [Deutsch](README.de.md) · [Italiano](README.it.md)
+
+# ReefVista for Home Assistant
+
+Shows the latest water values of your reef aquarium from [ReefVista](https://github.com/reefvista/reefvista) in Home Assistant:
+calcium, magnesium, KH, nitrate, phosphate, potassium, temperature, salinity and every other test parameter you switched on in
+ReefVista – one device per tank.
+
+Each sensor carries as attributes:
+
+- `measured_at` – when the value was measured (not when Home Assistant asked)
+- `target_min`, `target_max` – your target range from ReefVista
+- `rating` – `in_range`, `near_low` / `near_high` (just outside, gold in ReefVista), `low` / `high` (outside), `no_range`
+
+A sensor **Latest measurement** shows the time of the latest measurement of each tank.
+
+The integration only reads. It uses the read key of ReefVista's MCP endpoint, which opens nothing else on the server.
+
+## Why no graphs
+
+By default the sensors have no long-term statistics. Home Assistant stores the time it asked for a value, not the time the value was
+measured, so a test done in the morning would appear in graphs at the next query. The history with the real times stays in ReefVista.
+If you want statistics anyway, switch them on in the options of the integration.
+
+## Install
+
+You need a ReefVista server (version 2026.12.0 or newer) that Home Assistant can reach – for example the
+[ReefVista add-on](https://github.com/reefvista/home-assistant-addon).
+
+1. In HACS, add this repository as a custom repository (type *Integration*):
+   `https://github.com/reefvista/home-assistant-integration`
+2. Install **ReefVista** and restart Home Assistant.
+3. In ReefVista, create a read key under **Settings → AI agents (MCP)**.
+4. In Home Assistant, go to **Settings → Devices & services → Add integration → ReefVista** and enter the server address
+   (e.g. `http://192.168.1.10:8585`) and the read key.
+
+In the options you can set how often Home Assistant asks the server (default every 30 minutes) and switch on statistics.
+
+If the server refuses the address (“The server refuses this address”), use its IP address or add the name you use to the server
+addresses in ReefVista.
+
+## Questions and problems
+
+Please use the issues and discussions of the main repository: https://github.com/reefvista/reefvista
+
+## License
+
+GPL-3.0-or-later, like ReefVista. See [LICENSE](LICENSE). The name “ReefVista” and the app icon are not covered by the license.

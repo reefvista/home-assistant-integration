@@ -1,0 +1,103 @@
+"""What the user sees in Home Assistant: one device per tank, the latest values with their time, range and rating."""
+
+from datetime import timedelta
+
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+from custom_components.reefvista.const import CONF_SCAN_MINUTES, CONF_STATISTICS, DOMAIN
+
+from .conftest import TIME_1, TIME_2
+
+
+async def setup(hass: HomeAssistant, entry) -> None:
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_values_of_each_tank(hass: HomeAssistant, server, entry) -> None:
+    await setup(hass, entry)
+
+    calcium = hass.states.get("sensor.demo_reef_calcium")
+    assert calcium.state == "430"
+    assert calcium.attributes["unit_of_measurement"] == "mg/l"
+    assert calcium.attributes["measured_at"] == dt_util.utc_from_timestamp(TIME_1)
+    assert calcium.attributes["target_min"] == 400
+    assert calcium.attributes["target_max"] == 450
+    assert calcium.attributes["rating"] == "in_range"
+    # no statistics by default: no graphs with the time of the query instead of the time of the measurement
+    assert "state_class" not in calcium.attributes
+
+    nitrate = hass.states.get("sensor.demo_reef_nitrat")
+    assert nitrate.state == "12"
+    assert nitrate.attributes["rating"] == "near_high"
+    assert nitrate.attributes["measured_at"] == dt_util.utc_from_timestamp(TIME_2)
+
+    assert hass.states.get("sensor.demo_reef_temperatur").attributes["device_class"] == "temperature"
+    assert hass.states.get("sensor.frag_tank_kh").state == "7.6"
+
+
+async def test_never_measured_and_switched_off(hass: HomeAssistant, server, entry) -> None:
+    await setup(hass, entry)
+    phosphate = hass.states.get("sensor.demo_reef_phosphat")
+    assert phosphate.state == "unknown"
+    assert phosphate.attributes["rating"] is None
+    # pH is switched off in ReefVista: no sensor, even though there is an old value
+    assert hass.states.get("sensor.demo_reef_ph") is None
+
+
+async def test_latest_measurement_and_devices(hass: HomeAssistant, server, entry) -> None:
+    await setup(hass, entry)
+    latest = hass.states.get("sensor.demo_reef_latest_measurement")
+    assert latest.state == dt_util.utc_from_timestamp(TIME_1).isoformat()
+
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    assert sorted(d.name for d in devices) == ["Demo Reef", "Frag Tank"]
+    assert all(d.sw_version == "2026.12.0" and d.manufacturer == "ReefVista" for d in devices)
+
+
+async def test_new_value_and_new_parameter(hass: HomeAssistant, server, entry) -> None:
+    await setup(hass, entry)
+    tank = server.overviews[1]
+    tank["latestPerValue"]["calcium"] = {"time": TIME_1 + 3600, "value": 380}
+    tank["parameters"].append({"id": "iodine", "name": "Iod", "unit": "mg/l", "decimals": 3, "min": 0.05, "max": 0.09})
+    tank["latestPerValue"]["iodine"] = {"time": TIME_1, "value": 0.06}
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.demo_reef_calcium").state == "380"
+    assert hass.states.get("sensor.demo_reef_calcium").attributes["rating"] == "low"
+    assert hass.states.get("sensor.demo_reef_iod").state == "0.06"
+
+
+async def test_statistics_when_switched_on(hass: HomeAssistant, server, entry) -> None:
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(entry, options={CONF_SCAN_MINUTES: 30, CONF_STATISTICS: True})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.demo_reef_calcium").attributes["state_class"] == "measurement"
+
+
+async def test_revoked_key_asks_for_a_new_one(hass: HomeAssistant, server, entry) -> None:
+    server.status = 401
+    await setup_failing(hass, entry)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert [f["context"]["source"] for f in flows] == ["reauth"]
+
+
+async def test_server_down_retries(hass: HomeAssistant, server, entry) -> None:
+    server.status = 502
+    await setup_failing(hass, entry)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def setup_failing(hass: HomeAssistant, entry) -> None:
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()

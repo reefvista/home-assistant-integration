@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ReefVista verbinden",
+        "description": "Lege in ReefVista unter Einstellungen → KI-Agenten (MCP) einen Lese-Schlüssel an. Er kann nur lesen, nie etwas ändern.",
+        "data": { "url": "Server-Adresse", "token": "Lese-Schlüssel" },
+        "data_description": {
+          "url": "Adresse des ReefVista-Servers, z. B. http://192.168.1.10:8585 oder https://reef.example.com",
+          "token": "Der Schlüssel, der mit rv_ beginnt; er wird beim Anlegen einmal angezeigt"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neuer Lese-Schlüssel",
+        "description": "Der Lese-Schlüssel für {url} funktioniert nicht mehr (in ReefVista zurückgenommen?). Lege unter Einstellungen → KI-Agenten (MCP) einen neuen an.",
+        "data": { "token": "Lese-Schlüssel" }
+      }
+    },
+    "error": {
+      "cannot_connect": "Der Server ist nicht erreichbar. Prüfe Adresse und Port.",
+      "invalid_auth": "Der Lese-Schlüssel ist falsch oder wurde zurückgenommen.",
+      "host_not_allowed": "Der Server lehnt diese Adresse ab. Nimm seine IP-Adresse oder trag den Namen in ReefVista unter den Server-Adressen ein.",
+      "unknown": "Unerwartete Antwort – ist das ein ReefVista-Server?"
+    },
+    "abort": {
+      "already_configured": "Dieser Server ist schon eingerichtet.",
+      "reauth_successful": "Der neue Lese-Schlüssel funktioniert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ReefVista-Optionen",
+        "data": { "scan_minutes": "Abfrageintervall", "statistics": "Langzeitstatistik" },
+        "data_description": {
+          "scan_minutes": "Wie oft Home Assistant den Server nach neuen Werten fragt",
+          "statistics": "Aus: keine Grafiken und Statistiken in Home Assistant, der Verlauf bleibt in ReefVista. Home Assistant würde die Zeit der Abfrage speichern, nicht die Zeit der Messung."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "latest_measurement": { "name": "Letzte Messung" }
+    }
+  }
+}
