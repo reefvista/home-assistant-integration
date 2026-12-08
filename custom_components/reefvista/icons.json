@@ -1,0 +1,29 @@
+{
+  "entity": {
+    "sensor": {
+      "latest_measurement": { "default": "mdi:calendar-clock" },
+      "calcium": { "default": "mdi:alpha-c-circle-outline" },
+      "magnesium": { "default": "mdi:alpha-m-circle-outline" },
+      "kh": { "default": "mdi:alpha-k-circle-outline" },
+      "potassium": { "default": "mdi:alpha-k-box-outline" },
+      "nitrate": { "default": "mdi:alpha-n-circle-outline" },
+      "phosphate": { "default": "mdi:alpha-p-circle-outline" },
+      "density": { "default": "mdi:scale-balance" },
+      "relative_density": { "default": "mdi:scale-balance" },
+      "salinity": { "default": "mdi:shaker-outline" },
+      "ph": { "default": "mdi:ph" },
+      "nh4": { "default": "mdi:alpha-a-circle-outline" },
+      "no2": { "default": "mdi:alpha-n-box-outline" },
+      "sio4": { "default": "mdi:alpha-s-box-outline" },
+      "sr": { "default": "mdi:alpha-s-circle-outline" },
+      "iodine": { "default": "mdi:alpha-i-circle-outline" },
+      "boron": { "default": "mdi:alpha-b-circle-outline" },
+      "cu": { "default": "mdi:alpha-c-box-outline" },
+      "fe": { "default": "mdi:alpha-f-circle-outline" },
+      "o2": { "default": "mdi:alpha-o-circle-outline" },
+      "orp": { "default": "mdi:flash-outline" },
+      "conductivity": { "default": "mdi:sine-wave" },
+      "lab_value": { "default": "mdi:test-tube" }
+    }
+  }
+}

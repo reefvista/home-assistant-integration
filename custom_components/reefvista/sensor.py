@@ -16,6 +16,21 @@ from .const import CONF_STATISTICS, DEFAULT_STATISTICS, DOMAIN
 from .coordinator import ReefVistaConfigEntry, ReefVistaCoordinator
 from .rating import rate
 
+# Parameters with their own symbol in icons.json (translation key = parameter ID in snake case); every other value of the
+# server, e.g. the ICP lab elements, gets the general one. Temperature takes the symbol of its device class.
+ICON_KEYS = {
+    "calcium", "magnesium", "kh", "potassium", "nitrate", "phosphate", "density", "relative_density", "salinity", "ph",
+    "nh4", "no2", "sio4", "sr", "iodine", "boron", "cu", "fe", "o2", "orp", "conductivity",
+}
+
+
+def icon_key(parameter_id: str) -> str | None:
+    """Translation key that selects the symbol of a parameter."""
+    if parameter_id == "temperature":
+        return None
+    key = "".join(f"_{c.lower()}" if c.isupper() else c for c in parameter_id)
+    return key if key in ICON_KEYS else "lab_value"
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ReefVistaConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
@@ -87,6 +102,7 @@ class ValueSensor(ReefVistaEntity, SensorEntity):
         self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{tank_id}_{self.parameter_id}"
         # The name comes from the server in the language of Home Assistant (Calcium, Calcio …)
         self._attr_name = parameter.get("name") or self.parameter_id
+        self._attr_translation_key = icon_key(self.parameter_id)
         unit = parameter.get("unit") or None
         if unit == "°C":
             self._attr_device_class = SensorDeviceClass.TEMPERATURE

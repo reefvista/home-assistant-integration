@@ -101,3 +101,18 @@ async def setup_failing(hass: HomeAssistant, entry) -> None:
     entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+
+
+def test_symbols() -> None:
+    from custom_components.reefvista.sensor import icon_key
+
+    assert icon_key("calcium") == "calcium"
+    assert icon_key("relativeDensity") == "relative_density"
+    assert icon_key("mo") == "lab_value"  # ICP lab element without a symbol of its own
+    assert icon_key("temperature") is None  # symbol of the device class
+
+
+async def test_names_stay_those_of_the_server(hass: HomeAssistant, server, entry) -> None:
+    await setup(hass, entry)
+    # the translation key only selects the symbol; the name still comes from the server
+    assert hass.states.get("sensor.demo_reef_nitrat").attributes["friendly_name"] == "Demo Reef Nitrat"
