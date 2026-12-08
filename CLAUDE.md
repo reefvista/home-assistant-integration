@@ -14,6 +14,8 @@ apply here too.
 | `…/rating.py` | rating against the target range, same rule as `nearRange` in ReefVista's `app.js` (25 % of the width = near) |
 | `…/config_flow.py` | setup (address + read key, checked), reauth, options (interval, statistics) |
 | `…/translations/` | en, de, it – every text in all three |
+| `…/icons.json` | symbol per parameter (translation key = parameter ID in snake case), `lab_value` for the rest |
+| `…/brand/` | icon of the integration (256 and 512 px), drawn with `Ops/Icon/draw-icon.swift … linux` of ReefVista |
 | `tests/` | pytest with a fake server (`conftest.py`), invented values only |
 
 ## Commands
