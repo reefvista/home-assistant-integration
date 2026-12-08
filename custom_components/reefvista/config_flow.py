@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import logging
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -12,6 +13,7 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.const import CONF_TOKEN, CONF_URL
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -37,11 +39,17 @@ _LOGGER = logging.getLogger(__name__)
 
 TOKEN_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
+# Name of an add-on in the Supervisor's network, e.g. "a0d7b954-reefvista"
+ADDON_HOST = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+
 
 class ReefVistaConfigFlow(ConfigFlow, domain=DOMAIN):
     """Asks for the server address and a read key of ReefVista."""
 
     VERSION = 1
+
+    _discovered_url: str | None = None
+    _addon_name: str = "ReefVista"
 
     async def _check(self, url: str, token: str) -> str | None:
         """Try the connection; returns the key of the error, None if it works."""
@@ -72,6 +80,32 @@ class ReefVistaConfigFlow(ConfigFlow, domain=DOMAIN):
         schema = vol.Schema({vol.Required(CONF_URL): str, vol.Required(CONF_TOKEN): TOKEN_SELECTOR})
         return self.async_show_form(step_id="user", data_schema=self.add_suggested_values_to_schema(schema, user_input),
                                     errors=errors)
+
+    async def async_step_hassio(self, discovery_info: HassioServiceInfo) -> ConfigFlowResult:
+        """The ReefVista add-on announced itself (its port is closed by default, so the internal address is otherwise hard to find)."""
+        host, port = discovery_info.config.get("host"), discovery_info.config.get("port")
+        if not isinstance(host, str) or not ADDON_HOST.match(host) or not isinstance(port, int) or not 0 < port < 65536:
+            return self.async_abort(reason="invalid_discovery")
+        url = f"http://{host}:{port}"
+        # The address, not the Supervisor's message ID: removing the add-on must not delete the entry (and its sensors) silently
+        await self.async_set_unique_id(url)
+        self._abort_if_unique_id_configured()
+        self._discovered_url = url
+        self._addon_name = discovery_info.name or "ReefVista"
+        return await self.async_step_hassio_confirm()
+
+    async def async_step_hassio_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Only the read key is still needed."""
+        assert self._discovered_url is not None
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            error = await self._check(self._discovered_url, user_input[CONF_TOKEN])
+            if error is None:
+                return self.async_create_entry(title="ReefVista",
+                                               data={CONF_URL: self._discovered_url, CONF_TOKEN: user_input[CONF_TOKEN]})
+            errors["base"] = error
+        return self.async_show_form(step_id="hassio_confirm", data_schema=vol.Schema({vol.Required(CONF_TOKEN): TOKEN_SELECTOR}),
+                                    description_placeholders={"addon": self._addon_name}, errors=errors)
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """The read key was revoked: ask for a new one."""

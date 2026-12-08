@@ -4,16 +4,28 @@
       "user": {
         "title": "ReefVista verbinden",
         "description": "Lege in ReefVista unter Einstellungen → KI-Agenten (MCP) einen Lese-Schlüssel an. Er kann nur lesen, nie etwas ändern.",
-        "data": { "url": "Server-Adresse", "token": "Lese-Schlüssel" },
+        "data": {
+          "url": "Server-Adresse",
+          "token": "Lese-Schlüssel"
+        },
         "data_description": {
           "url": "Adresse des ReefVista-Servers, z. B. http://192.168.1.10:8585 oder https://reef.example.com",
           "token": "Der Schlüssel, der mit rv_ beginnt; er wird beim Anlegen einmal angezeigt"
         }
       },
+      "hassio_confirm": {
+        "title": "ReefVista-Add-on gefunden",
+        "description": "Das Add-on {addon} läuft in Home Assistant. Lege in ReefVista einen Lese-Schlüssel an (Add-on öffnen, dann Einstellungen → KI-Agenten (MCP)) und trag ihn hier ein.",
+        "data": {
+          "token": "Lese-Schlüssel"
+        }
+      },
       "reauth_confirm": {
         "title": "Neuer Lese-Schlüssel",
         "description": "Der Lese-Schlüssel für {url} funktioniert nicht mehr (in ReefVista zurückgenommen?). Lege unter Einstellungen → KI-Agenten (MCP) einen neuen an.",
-        "data": { "token": "Lese-Schlüssel" }
+        "data": {
+          "token": "Lese-Schlüssel"
+        }
       }
     },
     "error": {
@@ -24,14 +36,18 @@
     },
     "abort": {
       "already_configured": "Dieser Server ist schon eingerichtet.",
-      "reauth_successful": "Der neue Lese-Schlüssel funktioniert."
+      "reauth_successful": "Der neue Lese-Schlüssel funktioniert.",
+      "invalid_discovery": "Die Meldung des Add-ons ist ungültig."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "ReefVista-Optionen",
-        "data": { "scan_minutes": "Abfrageintervall", "statistics": "Langzeitstatistik" },
+        "data": {
+          "scan_minutes": "Abfrageintervall",
+          "statistics": "Langzeitstatistik"
+        },
         "data_description": {
           "scan_minutes": "Wie oft Home Assistant den Server nach neuen Werten fragt",
           "statistics": "Aus: keine Grafiken und Statistiken in Home Assistant, der Verlauf bleibt in ReefVista. Home Assistant würde die Zeit der Abfrage speichern, nicht die Zeit der Messung."
@@ -41,7 +57,9 @@
   },
   "entity": {
     "sensor": {
-      "latest_measurement": { "name": "Letzte Messung" }
+      "latest_measurement": {
+        "name": "Letzte Messung"
+      }
     }
   }
 }

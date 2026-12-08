@@ -4,16 +4,28 @@
       "user": {
         "title": "Connect ReefVista",
         "description": "Create a read key in ReefVista under Settings → AI agents (MCP). It can only read, never change anything.",
-        "data": { "url": "Server address", "token": "Read key" },
+        "data": {
+          "url": "Server address",
+          "token": "Read key"
+        },
         "data_description": {
           "url": "Address of the ReefVista server, e.g. http://192.168.1.10:8585 or https://reef.example.com",
           "token": "The key starting with rv_, shown once when you create it"
         }
       },
+      "hassio_confirm": {
+        "title": "ReefVista add-on found",
+        "description": "The add-on {addon} is running in Home Assistant. Create a read key in ReefVista (open the add-on, then Settings → AI agents (MCP)) and enter it here.",
+        "data": {
+          "token": "Read key"
+        }
+      },
       "reauth_confirm": {
         "title": "New read key",
         "description": "The read key for {url} no longer works (revoked in ReefVista?). Create a new one under Settings → AI agents (MCP).",
-        "data": { "token": "Read key" }
+        "data": {
+          "token": "Read key"
+        }
       }
     },
     "error": {
@@ -24,14 +36,18 @@
     },
     "abort": {
       "already_configured": "This server is already set up.",
-      "reauth_successful": "The new read key works."
+      "reauth_successful": "The new read key works.",
+      "invalid_discovery": "The announcement of the add-on is not valid."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "ReefVista options",
-        "data": { "scan_minutes": "Query interval", "statistics": "Long-term statistics" },
+        "data": {
+          "scan_minutes": "Query interval",
+          "statistics": "Long-term statistics"
+        },
         "data_description": {
           "scan_minutes": "How often Home Assistant asks the server for new values",
           "statistics": "Off: no graphs or statistics in Home Assistant, the history stays in ReefVista. Home Assistant would store the time of the query, not the time of the measurement."
@@ -41,7 +57,9 @@
   },
   "entity": {
     "sensor": {
-      "latest_measurement": { "name": "Latest measurement" }
+      "latest_measurement": {
+        "name": "Latest measurement"
+      }
     }
   }
 }

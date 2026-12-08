@@ -34,6 +34,10 @@ l'[add-on ReefVista](https://github.com/reefvista/home-assistant-addon).
 4. In Home Assistant vai su **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → ReefVista** e inserisci l'indirizzo del
    server (ad es. `http://192.168.1.10:8585`) e la chiave di lettura.
 
+Se ReefVista gira come [add-on](https://github.com/reefvista/home-assistant-addon) nello stesso Home Assistant, compare in
+**Impostazioni → Dispositivi e servizi** come **Rilevato** con l'indirizzo già inserito (add-on dalla versione 2026.12.0); inserisci solo
+la chiave di lettura. Per questo la porta dell'add-on non deve essere aperta.
+
 Nelle opzioni imposti ogni quanto Home Assistant interroga il server (di serie ogni 30 minuti) e attivi le statistiche.
 
 Se il server rifiuta l'indirizzo („Il server rifiuta questo indirizzo“), usa il suo indirizzo IP oppure aggiungi il nome che usi agli

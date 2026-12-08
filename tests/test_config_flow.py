@@ -2,14 +2,16 @@
 
 import pytest
 
-from homeassistant.config_entries import SOURCE_USER
+from homeassistant.config_entries import SOURCE_HASSIO, SOURCE_USER
 from homeassistant.const import CONF_TOKEN, CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.service_info.hassio import HassioServiceInfo
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.reefvista.const import CONF_SCAN_MINUTES, CONF_STATISTICS, DOMAIN
 
-from .conftest import TOKEN, URL
+from .conftest import TOKEN, URL, FakeServer
 
 
 async def start(hass: HomeAssistant, url: str = "reef.test:8585/", token: str = TOKEN):
@@ -63,3 +65,48 @@ async def test_options(hass: HomeAssistant, server, entry) -> None:
         result["flow_id"], {CONF_SCAN_MINUTES: 60, CONF_STATISTICS: True})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options == {CONF_SCAN_MINUTES: 60, CONF_STATISTICS: True}
+
+
+ADDON_URL = "http://a0d7b954-reefvista:8585"
+
+
+def addon_info(host="a0d7b954-reefvista", port=8585) -> HassioServiceInfo:
+    return HassioServiceInfo(config={"host": host, "port": port, "addon": "ReefVista"}, name="ReefVista",
+                             slug="a0d7b954_reefvista", uuid="1234567890abcdef")
+
+
+async def test_addon_found_asks_only_for_the_key(hass: HomeAssistant, aioclient_mock) -> None:
+    fake = FakeServer()
+    aioclient_mock.post(f"{ADDON_URL}/mcp", side_effect=fake.handle)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_HASSIO}, data=addon_info())
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "hassio_confirm"
+    assert result["description_placeholders"] == {"addon": "ReefVista"}
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {CONF_URL: ADDON_URL, CONF_TOKEN: TOKEN}
+    assert result["result"].unique_id == ADDON_URL
+
+
+async def test_addon_found_with_wrong_key(hass: HomeAssistant, aioclient_mock) -> None:
+    aioclient_mock.post(f"{ADDON_URL}/mcp", status=401)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_HASSIO}, data=addon_info())
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: "rv_wrong"})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_auth"}
+
+
+async def test_addon_already_set_up(hass: HomeAssistant) -> None:
+    MockConfigEntry(domain=DOMAIN, unique_id=ADDON_URL, data={CONF_URL: ADDON_URL, CONF_TOKEN: TOKEN}).add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_HASSIO}, data=addon_info())
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+@pytest.mark.parametrize(("host", "port"), [("evil.example.com/x", 8585), ("a b", 8585), (None, 8585), ("reefvista", "8585"),
+                                            ("reefvista", 0)])
+async def test_invalid_announcement(hass: HomeAssistant, host, port) -> None:
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_HASSIO}, data=addon_info(host, port))
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "invalid_discovery"

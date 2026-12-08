@@ -34,6 +34,10 @@ You need a ReefVista server (version 2026.12.0 or newer) that Home Assistant can
 4. In Home Assistant, go to **Settings → Devices & services → Add integration → ReefVista** and enter the server address
    (e.g. `http://192.168.1.10:8585`) and the read key.
 
+If ReefVista runs as the [add-on](https://github.com/reefvista/home-assistant-addon) in the same Home Assistant, it shows up under
+**Settings → Devices & services** as **Discovered** with its address filled in (version 2026.12.0 of the add-on or newer); you only
+enter the read key. The add-on's port does not need to be open for this.
+
 In the options you can set how often Home Assistant asks the server (default every 30 minutes) and switch on statistics.
 
 If the server refuses the address (“The server refuses this address”), use its IP address or add the name you use to the server

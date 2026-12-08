@@ -12,7 +12,7 @@ apply here too.
 | `…/coordinator.py` | asks `list_tanks` and `get_overview` per tank at the configured interval |
 | `…/sensor.py` | one device per tank; a sensor per active parameter (`latestPerValue`) and „Latest measurement“ |
 | `…/rating.py` | rating against the target range, same rule as `nearRange` in ReefVista's `app.js` (25 % of the width = near) |
-| `…/config_flow.py` | setup (address + read key, checked), reauth, options (interval, statistics) |
+| `…/config_flow.py` | setup (address + read key, checked), discovery by the ReefVista add-on (`async_step_hassio`, only the key is asked), reauth, options (interval, statistics) |
 | `…/translations/` | en, de, it – every text in all three |
 | `…/icons.json` | symbol per parameter (translation key = parameter ID in snake case), `lab_value` for the rest |
 | `…/brand/` | icon of the integration (256 and 512 px), drawn with `Ops/Icon/draw-icon.swift … linux` of ReefVista |
