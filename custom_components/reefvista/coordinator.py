@@ -13,7 +13,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import HostNotAllowed, InvalidAuth, ReefVistaClient, ReefVistaError
-from .const import CONF_SCAN_MINUTES, DEFAULT_SCAN_MINUTES, DOMAIN
+from .const import CONF_EXCLUDED_TANKS, CONF_SCAN_MINUTES, DEFAULT_SCAN_MINUTES, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,6 +39,7 @@ class ReefVistaCoordinator(DataUpdateCoordinator[ReefVistaData]):
         super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=timedelta(minutes=minutes))
         self.client = client
         self.server_version: str | None = None
+        self.excluded_tanks: set[int] = set(entry.options.get(CONF_EXCLUDED_TANKS, []))
 
     async def _async_setup(self) -> None:
         try:
@@ -50,7 +51,8 @@ class ReefVistaCoordinator(DataUpdateCoordinator[ReefVistaData]):
 
     async def _async_update_data(self) -> ReefVistaData:
         try:
-            tanks = await self.client.tanks()
+            # Tanks switched off in the options are not asked for at all
+            tanks = [tank for tank in await self.client.tanks() if tank["id"] not in self.excluded_tanks]
             return ReefVistaData({tank["id"]: await self.client.overview(tank["id"]) for tank in tanks},
                                  {tank["id"]: await self.client.icp_analyses(tank["id"]) for tank in tanks})
         except InvalidAuth as err:

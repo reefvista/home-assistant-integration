@@ -4,11 +4,11 @@ from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.reefvista.const import CONF_SCAN_MINUTES, CONF_STATISTICS, DOMAIN
+from custom_components.reefvista.const import CONF_EXCLUDED_TANKS, CONF_SCAN_MINUTES, CONF_STATISTICS, DOMAIN
 
 from .conftest import ICP_NEW, ICP_OLD, TIME_1, TIME_2
 
@@ -164,3 +164,42 @@ async def test_names_stay_those_of_the_server(hass: HomeAssistant, server, entry
     await setup(hass, entry)
     # the translation key only selects the symbol; the name still comes from the server
     assert hass.states.get("sensor.demo_reef_nitrat").attributes["friendly_name"] == "Demo Reef Nitrat"
+
+
+async def test_switched_off_tank_is_removed(hass: HomeAssistant, server, entry) -> None:
+    await setup(hass, entry)
+    def tank_devices() -> set:
+        return {i for d in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id) for _, i in d.identifiers}
+
+    assert tank_devices() == {f"{entry.entry_id}_1", f"{entry.entry_id}_2"}
+    assert hass.states.get("sensor.frag_tank_kh") is not None
+
+    hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_EXCLUDED_TANKS: [2]})
+    await hass.async_block_till_done()
+
+    assert tank_devices() == {f"{entry.entry_id}_1"}
+    assert er.async_get(hass).async_get("sensor.frag_tank_kh") is None
+    assert hass.states.get("sensor.frag_tank_kh") is None
+    assert hass.states.get("sensor.demo_reef_calcium").state == "430"
+    # the switched-off tank is not asked for any more
+    server.calls.clear()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+    await hass.async_block_till_done()
+    asked = {c["params"]["arguments"].get("tank") for c in server.calls if c["method"] == "tools/call"}
+    assert asked == {None, 1}
+
+
+async def test_tank_added_later_is_on(hass: HomeAssistant, server, entry) -> None:
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(entry, options={CONF_EXCLUDED_TANKS: [2]})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.frag_tank_kh") is None
+
+    server.tanks.append({"id": 3, "name": "Quarantine", "volume": 40, "sortOrder": 2})
+    server.overviews[3] = {**server.overviews[1], "tankId": 3, "settings": {"tankName": "Quarantine"}, "tanks": server.tanks}
+    server.icp[3] = []
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.quarantine_calcium").state == "430"
+    assert hass.states.get("sensor.frag_tank_kh") is None

@@ -39,7 +39,9 @@ Läuft ReefVista als [Add-on](https://github.com/reefvista/home-assistant-addon)
 **Einstellungen → Geräte & Dienste** als **Gefunden** mit eingetragener Adresse (Add-on ab Version 2026.12.0); du trägst nur noch den
 Lese-Schlüssel ein. Der Port des Add-ons muss dafür nicht offen sein.
 
-In den Optionen stellst du ein, wie oft Home Assistant den Server fragt (Vorgabe alle 30 Minuten), und schaltest die Statistik ein.
+In den Optionen stellst du ein, wie oft Home Assistant den Server fragt (Vorgabe alle 30 Minuten), schaltest die Statistik ein und
+wählst die Becken, die in Home Assistant erscheinen. Ein abgewähltes Becken wird samt Gerät und Sensoren entfernt; Becken, die du
+später in ReefVista anlegst, sind eingeschaltet.
 
 Lehnt der Server die Adresse ab („Der Server lehnt diese Adresse ab“), nimm seine IP-Adresse oder trag den Namen, den du benutzt, in
 ReefVista unter den Server-Adressen ein.

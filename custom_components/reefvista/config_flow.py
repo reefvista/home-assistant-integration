@@ -18,6 +18,10 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -25,8 +29,10 @@ from homeassistant.helpers.selector import (
 
 from .api import CannotConnect, HostNotAllowed, InvalidAuth, ReefVistaClient, ReefVistaError, normalize_url
 from .const import (
+    CONF_EXCLUDED_TANKS,
     CONF_SCAN_MINUTES,
     CONF_STATISTICS,
+    CONF_TANKS,
     DEFAULT_SCAN_MINUTES,
     DEFAULT_STATISTICS,
     DOMAIN,
@@ -134,17 +140,44 @@ class ReefVistaConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class ReefVistaOptionsFlow(OptionsFlow):
-    """Interval of the queries and long-term statistics."""
+    """Interval of the queries, long-term statistics and the tanks that get a device."""
+
+    _tanks: list[dict[str, Any]] | None = None
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        entry = self.config_entry
+        if self._tanks is None:
+            client = ReefVistaClient(async_get_clientsession(self.hass), entry.data[CONF_URL], entry.data[CONF_TOKEN],
+                                     self.hass.config.language)
+            try:
+                self._tanks = await client.tanks()
+            except ReefVistaError:
+                return self.async_abort(reason="cannot_connect")
+        tank_ids = [str(tank["id"]) for tank in self._tanks]
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(data={CONF_SCAN_MINUTES: int(user_input[CONF_SCAN_MINUTES]),
-                                                 CONF_STATISTICS: user_input[CONF_STATISTICS]})
-        options = self.config_entry.options
+            chosen = set(user_input.get(CONF_TANKS, []))
+            if not chosen & set(tank_ids):
+                errors[CONF_TANKS] = "no_tank"
+            else:
+                return self.async_create_entry(data={
+                    CONF_SCAN_MINUTES: int(user_input[CONF_SCAN_MINUTES]),
+                    CONF_STATISTICS: user_input[CONF_STATISTICS],
+                    # only tanks that still exist; one deleted in ReefVista and created again later is on
+                    CONF_EXCLUDED_TANKS: [tank["id"] for tank in self._tanks if str(tank["id"]) not in chosen],
+                })
+        options = entry.options
+        excluded = set(options.get(CONF_EXCLUDED_TANKS, []))
         schema = vol.Schema({
             vol.Required(CONF_SCAN_MINUTES, default=options.get(CONF_SCAN_MINUTES, DEFAULT_SCAN_MINUTES)): NumberSelector(
                 NumberSelectorConfig(min=MIN_SCAN_MINUTES, max=MAX_SCAN_MINUTES, step=1, mode=NumberSelectorMode.BOX,
                                      unit_of_measurement="min")),
             vol.Required(CONF_STATISTICS, default=options.get(CONF_STATISTICS, DEFAULT_STATISTICS)): bool,
+            vol.Required(CONF_TANKS, default=[str(tank["id"]) for tank in self._tanks if tank["id"] not in excluded]):
+                SelectSelector(SelectSelectorConfig(
+                    options=[SelectOptionDict(value=str(tank["id"]), label=tank.get("name") or str(tank["id"]))
+                             for tank in self._tanks],
+                    multiple=True, mode=SelectSelectorMode.LIST)),
         })
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(step_id="init", data_schema=self.add_suggested_values_to_schema(schema, user_input),
+                                    errors=errors)

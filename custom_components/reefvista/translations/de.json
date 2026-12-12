@@ -46,13 +46,21 @@
         "title": "ReefVista-Optionen",
         "data": {
           "scan_minutes": "Abfrageintervall",
-          "statistics": "Langzeitstatistik"
+          "statistics": "Langzeitstatistik",
+          "tanks": "Becken"
         },
         "data_description": {
           "scan_minutes": "Wie oft Home Assistant den Server nach neuen Werten fragt",
-          "statistics": "Aus: keine Grafiken und Statistiken in Home Assistant, der Verlauf bleibt in ReefVista. Home Assistant würde die Zeit der Abfrage speichern, nicht die Zeit der Messung."
+          "statistics": "Aus: keine Grafiken und Statistiken in Home Assistant, der Verlauf bleibt in ReefVista. Home Assistant würde die Zeit der Abfrage speichern, nicht die Zeit der Messung.",
+          "tanks": "Becken, die in Home Assistant als Gerät mit Sensoren erscheinen. Ein abgewähltes Becken wird samt Gerät und Sensoren entfernt; Becken, die du später in ReefVista anlegst, sind eingeschaltet."
         }
       }
+    },
+    "error": {
+      "no_tank": "Wähle mindestens ein Becken."
+    },
+    "abort": {
+      "cannot_connect": "Der Server ist nicht erreichbar. Prüfe Adresse und Port."
     }
   },
   "entity": {

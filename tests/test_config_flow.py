@@ -9,7 +9,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.reefvista.const import CONF_SCAN_MINUTES, CONF_STATISTICS, DOMAIN
+from custom_components.reefvista.const import CONF_EXCLUDED_TANKS, CONF_SCAN_MINUTES, CONF_STATISTICS, CONF_TANKS, DOMAIN
 
 from .conftest import TOKEN, URL, FakeServer
 
@@ -62,9 +62,44 @@ async def test_options(hass: HomeAssistant, server, entry) -> None:
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_SCAN_MINUTES: 60, CONF_STATISTICS: True})
+        result["flow_id"], {CONF_SCAN_MINUTES: 60, CONF_STATISTICS: True, CONF_TANKS: ["1", "2"]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_SCAN_MINUTES: 60, CONF_STATISTICS: True}
+    assert entry.options == {CONF_SCAN_MINUTES: 60, CONF_STATISTICS: True, CONF_EXCLUDED_TANKS: []}
+
+
+async def test_options_list_the_tanks_all_on_by_default(hass: HomeAssistant, server, entry) -> None:
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    field = next(key for key in result["data_schema"].schema if key == CONF_TANKS)
+    assert field.default() == ["1", "2"]
+    options = result["data_schema"].schema[field].config["options"]
+    assert [(o["value"], o["label"]) for o in options] == [("1", "Demo Reef"), ("2", "Frag Tank")]
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_SCAN_MINUTES: 30, CONF_STATISTICS: False, CONF_TANKS: ["1"]})
+    assert entry.options[CONF_EXCLUDED_TANKS] == [2]
+
+    # opened again: the switched-off tank is not ticked
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    field = next(key for key in result["data_schema"].schema if key == CONF_TANKS)
+    assert field.default() == ["1"]
+
+
+async def test_options_need_one_tank(hass: HomeAssistant, server, entry) -> None:
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_SCAN_MINUTES: 30, CONF_STATISTICS: False, CONF_TANKS: []})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {CONF_TANKS: "no_tank"}
+
+
+async def test_options_without_server(hass: HomeAssistant, server, entry) -> None:
+    entry.add_to_hass(hass)
+    server.status = 500
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "cannot_connect"
 
 
 ADDON_URL = "http://a0d7b954-reefvista:8585"

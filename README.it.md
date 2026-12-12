@@ -39,7 +39,9 @@ Se ReefVista gira come [add-on](https://github.com/reefvista/home-assistant-addo
 **Impostazioni → Dispositivi e servizi** come **Rilevato** con l'indirizzo già inserito (add-on dalla versione 2026.12.0); inserisci solo
 la chiave di lettura. Per questo la porta dell'add-on non deve essere aperta.
 
-Nelle opzioni imposti ogni quanto Home Assistant interroga il server (di serie ogni 30 minuti) e attivi le statistiche.
+Nelle opzioni imposti ogni quanto Home Assistant interroga il server (di serie ogni 30 minuti), attivi le statistiche e scegli
+le vasche che compaiono in Home Assistant. Una vasca deselezionata viene rimossa insieme al dispositivo e ai sensori; le vasche che
+aggiungi più tardi in ReefVista sono attive.
 
 Se il server rifiuta l'indirizzo („Il server rifiuta questo indirizzo“), usa il suo indirizzo IP oppure aggiungi il nome che usi agli
 indirizzi del server in ReefVista.
