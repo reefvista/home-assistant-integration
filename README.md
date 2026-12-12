@@ -39,7 +39,9 @@ If ReefVista runs as the [add-on](https://github.com/reefvista/home-assistant-ad
 **Settings → Devices & services** as **Discovered** with its address filled in (version 2026.12.0 of the add-on or newer); you only
 enter the read key. The add-on's port does not need to be open for this.
 
-In the options you can set how often Home Assistant asks the server (default every 30 minutes) and switch on statistics.
+In the options you can set how often Home Assistant asks the server (default every 30 minutes), switch on statistics and choose
+the tanks that appear in Home Assistant. A tank you switch off is removed with its device and sensors; tanks you add later in
+ReefVista are on.
 
 If the server refuses the address (“The server refuses this address”), use its IP address or add the name you use to the server
 addresses in ReefVista.

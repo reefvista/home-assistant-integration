@@ -4,6 +4,10 @@ DOMAIN = "reefvista"
 
 CONF_SCAN_MINUTES = "scan_minutes"
 CONF_STATISTICS = "statistics"
+# IDs of the tanks the user switched off in the options (stored as excluded, so tanks added later in ReefVista are on)
+CONF_EXCLUDED_TANKS = "excluded_tanks"
+# Field of the options form: the tanks that get a device
+CONF_TANKS = "tanks"
 
 # How often the integration asks the server. Water values are measured by hand a few times a week, so half an hour is plenty.
 DEFAULT_SCAN_MINUTES = 30

@@ -46,13 +46,21 @@
         "title": "Opzioni di ReefVista",
         "data": {
           "scan_minutes": "Intervallo di aggiornamento",
-          "statistics": "Statistiche a lungo termine"
+          "statistics": "Statistiche a lungo termine",
+          "tanks": "Vasche"
         },
         "data_description": {
           "scan_minutes": "Ogni quanto Home Assistant chiede al server i nuovi valori",
-          "statistics": "Spento: niente grafici né statistiche in Home Assistant, lo storico resta in ReefVista. Home Assistant salverebbe l'ora della richiesta, non quella della misurazione."
+          "statistics": "Spento: niente grafici né statistiche in Home Assistant, lo storico resta in ReefVista. Home Assistant salverebbe l'ora della richiesta, non quella della misurazione.",
+          "tanks": "Vasche che compaiono in Home Assistant come dispositivo con sensori. Una vasca deselezionata viene rimossa insieme al dispositivo e ai sensori; le vasche che aggiungi più tardi in ReefVista sono attive."
         }
       }
+    },
+    "error": {
+      "no_tank": "Scegli almeno una vasca."
+    },
+    "abort": {
+      "cannot_connect": "Il server non è raggiungibile. Controlla indirizzo e porta."
     }
   },
   "entity": {

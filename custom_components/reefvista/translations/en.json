@@ -46,13 +46,21 @@
         "title": "ReefVista options",
         "data": {
           "scan_minutes": "Query interval",
-          "statistics": "Long-term statistics"
+          "statistics": "Long-term statistics",
+          "tanks": "Tanks"
         },
         "data_description": {
           "scan_minutes": "How often Home Assistant asks the server for new values",
-          "statistics": "Off: no graphs or statistics in Home Assistant, the history stays in ReefVista. Home Assistant would store the time of the query, not the time of the measurement."
+          "statistics": "Off: no graphs or statistics in Home Assistant, the history stays in ReefVista. Home Assistant would store the time of the query, not the time of the measurement.",
+          "tanks": "Tanks that appear in Home Assistant as a device with sensors. A tank you switch off is removed together with its device and sensors; tanks you add later in ReefVista are on."
         }
       }
+    },
+    "error": {
+      "no_tank": "Choose at least one tank."
+    },
+    "abort": {
+      "cannot_connect": "The server cannot be reached. Check the address and port."
     }
   },
   "entity": {
