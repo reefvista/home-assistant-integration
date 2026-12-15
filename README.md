@@ -48,7 +48,8 @@ addresses in ReefVista.
 
 ## Questions and problems
 
-Please use the issues and discussions of the main repository: https://github.com/reefvista/reefvista
+Problems with the integration go to the issues of this repository: https://github.com/reefvista/home-assistant-integration/issues
+Questions and ideas about ReefVista itself go to the main repository: https://github.com/reefvista/reefvista
 
 ## License
 

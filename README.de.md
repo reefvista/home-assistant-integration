@@ -48,7 +48,8 @@ ReefVista unter den Server-Adressen ein.
 
 ## Fragen und Probleme
 
-Bitte über die Issues und Discussions des Haupt-Repositorys: https://github.com/reefvista/reefvista
+Probleme mit der Integration bitte als Issue in diesem Repository: https://github.com/reefvista/home-assistant-integration/issues
+Fragen und Ideen zu ReefVista selbst ins Haupt-Repository: https://github.com/reefvista/reefvista
 
 ## Lizenz
 
