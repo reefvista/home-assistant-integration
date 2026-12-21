@@ -13,7 +13,15 @@ Each sensor carries as attributes:
 - `source` – `test` (home test) or `icp`: a value you never tested at home comes from the newest ICP analysis that measured it (not “not detectable”), dated by its sample; then also `lab` and `analysis_number`. Once there is a home-test value, it is used.
 - `rating` – `in_range`, `near_low` / `near_high` (just outside, gold in ReefVista), `low` / `high` (outside), `no_range`
 
-A sensor **Latest measurement** shows the time of the latest measurement of each tank.
+A sensor **Latest measurement** shows the time of the latest measurement of each tank. Per tank there are also:
+
+- **Values out of range** – how many switched-on values are outside their target range (slightly or clearly); their names and
+  ratings in the attributes `parameters` and `ratings`. Handy for a notification.
+- **Last water change**, **Next water change** and **Water change due** (on/off) – from the latest water change you recorded with
+  the salt calculator (**Record water change**) and the interval of the tank in ReefVista. Without a recorded water change they stay
+  unknown.
+- **Dosing …** – one sensor per product (and component) of the ongoing dosing in ReefVista with its amount per day (a weekly amount
+  divided by 7, unknown for “as needed”), with `amount`, `rhythm` and `remark` as attributes.
 
 The integration only reads. It uses the read key of ReefVista's MCP endpoint, which opens nothing else on the server.
 

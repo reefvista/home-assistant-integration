@@ -67,6 +67,43 @@
     "sensor": {
       "latest_measurement": {
         "name": "Latest measurement"
+      },
+      "out_of_range": {
+        "name": "Values out of range"
+      },
+      "last_water_change": {
+        "name": "Last water change"
+      },
+      "next_water_change": {
+        "name": "Next water change"
+      },
+      "dosing": {
+        "name": "Dosing {product}"
+      },
+      "dosing_ml": {
+        "name": "Dosing {product}",
+        "unit_of_measurement": "ml/day"
+      },
+      "dosing_g": {
+        "name": "Dosing {product}",
+        "unit_of_measurement": "g/day"
+      },
+      "dosing_drops": {
+        "name": "Dosing {product}",
+        "unit_of_measurement": "drops/day"
+      },
+      "dosing_scoops": {
+        "name": "Dosing {product}",
+        "unit_of_measurement": "scoops/day"
+      },
+      "dosing_capsules": {
+        "name": "Dosing {product}",
+        "unit_of_measurement": "capsules/day"
+      }
+    },
+    "binary_sensor": {
+      "water_change_due": {
+        "name": "Water change due"
       }
     }
   }
