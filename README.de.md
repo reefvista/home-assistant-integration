@@ -13,7 +13,15 @@ Jeder Sensor hat als Attribute:
 - `source` – `test` (Heimtest) oder `icp`: Ein Wert, den du nie zu Hause getestet hast, kommt aus der neuesten ICP-Analyse, die ihn gemessen hat (nicht „nicht nachweisbar“), mit dem Datum der Probe; dann auch `lab` und `analysis_number`. Sobald es einen Heimtest-Wert gibt, gilt dieser.
 - `rating` – `in_range`, `near_low` / `near_high` (knapp daneben, in ReefVista gold), `low` / `high` (außerhalb), `no_range`
 
-Ein Sensor **Letzte Messung** zeigt die Zeit der letzten Messung je Becken.
+Ein Sensor **Letzte Messung** zeigt die Zeit der letzten Messung je Becken. Je Becken gibt es außerdem:
+
+- **Werte außerhalb des Zielbereichs** – wie viele eingeschaltete Werte außerhalb ihres Zielbereichs liegen (knapp oder deutlich);
+  ihre Namen und Bewertungen in den Attributen `parameters` und `ratings`. Praktisch für eine Benachrichtigung.
+- **Letzter Wasserwechsel**, **Nächster Wasserwechsel** und **Wasserwechsel fällig** (an/aus) – aus dem letzten Wasserwechsel, den
+  du mit dem Salzrechner protokolliert hast (**Wasserwechsel protokollieren**), und dem Intervall des Beckens in ReefVista. Ohne
+  protokollierten Wasserwechsel bleiben sie unbekannt.
+- **Dosierung …** – ein Sensor je Produkt (und Komponente) der laufenden Dosierung in ReefVista mit der Menge pro Tag (eine
+  Wochenmenge geteilt durch 7, unbekannt bei „bei Bedarf“), mit `amount`, `rhythm` und `remark` als Attributen.
 
 Die Integration liest nur. Sie nutzt den Lese-Schlüssel des MCP-Zugangs von ReefVista, der sonst nichts auf dem Server öffnet.
 

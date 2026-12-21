@@ -10,7 +10,7 @@ from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.reefvista.const import CONF_EXCLUDED_TANKS, CONF_SCAN_MINUTES, CONF_STATISTICS, DOMAIN
 
-from .conftest import ICP_NEW, ICP_OLD, TIME_1, TIME_2
+from .conftest import ICP_NEW, ICP_OLD, TIME_1, TIME_2, WATER_CHANGE
 
 
 async def setup(hass: HomeAssistant, entry) -> None:
@@ -199,7 +199,75 @@ async def test_tank_added_later_is_on(hass: HomeAssistant, server, entry) -> Non
     server.tanks.append({"id": 3, "name": "Quarantine", "volume": 40, "sortOrder": 2})
     server.overviews[3] = {**server.overviews[1], "tankId": 3, "settings": {"tankName": "Quarantine"}, "tanks": server.tanks}
     server.icp[3] = []
+    server.measurements[3] = []
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
     await hass.async_block_till_done()
     assert hass.states.get("sensor.quarantine_calcium").state == "430"
     assert hass.states.get("sensor.frag_tank_kh") is None
+
+
+async def test_values_out_of_range(hass: HomeAssistant, server, entry) -> None:
+    await setup(hass, entry)
+    # nitrate slightly above its range, strontium (from the ICP analysis) clearly; pH is switched off and does not count
+    state = hass.states.get("sensor.demo_reef_values_out_of_range")
+    assert state.state == "2"
+    assert state.attributes["ratings"] == {"Nitrat": "near_high", "Strontium": "high"}
+    assert state.attributes["parameters"] == ["Nitrat", "Strontium"]
+
+    server.overviews[1]["latestPerValue"]["nitrate"] = {"time": TIME_1 + 3600, "value": 5}
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.demo_reef_values_out_of_range").state == "1"
+
+
+async def test_water_change(hass: HomeAssistant, server, entry) -> None:
+    await setup(hass, entry)
+    # the newest water change note (in Italian) counts; the salinity adjustment after it does not
+    last = dt_util.utc_from_timestamp(WATER_CHANGE)
+    assert hass.states.get("sensor.demo_reef_last_water_change").state == last.isoformat()
+    following = hass.states.get("sensor.demo_reef_next_water_change")
+    assert following.state == (last + timedelta(days=14)).isoformat()
+    assert following.attributes["interval_days"] == 14
+    assert hass.states.get("binary_sensor.demo_reef_water_change_due").state == "on"
+    # no water change recorded in the other tank
+    assert hass.states.get("sensor.frag_tank_next_water_change").state == "unknown"
+    assert hass.states.get("binary_sensor.frag_tank_water_change_due").state == "unknown"
+
+    # a water change today: not due any more
+    server.measurements[1].insert(0, {"id": 10, "time": dt_util.utcnow().timestamp(), "source": "salt",
+                                      "note": "Wasserwechsel (Salzrechner):\n• 40 l"})
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.demo_reef_water_change_due").state == "off"
+
+    # no interval set (or a dissolved tank): no next water change
+    server.overviews[1]["settings"]["waterChangeIntervalDays"] = 0
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=62))
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.demo_reef_next_water_change").state == "unknown"
+
+
+async def test_ongoing_dosing(hass: HomeAssistant, server, entry) -> None:
+    await setup(hass, entry)
+    mix = hass.states.get("sensor.demo_reef_dosing_demo_calcium_mix")
+    assert mix.state == "30"
+    assert mix.attributes["unit_of_measurement"] == "ml/day"
+    assert mix.attributes["remark"] == "pump at night"
+    # a weekly amount per day, one sensor per component
+    part_a = hass.states.get("sensor.demo_reef_dosing_demo_two_part_part_a")
+    assert part_a.state == "0.43"
+    assert part_a.attributes["unit_of_measurement"] == "scoops/day"
+    assert part_a.attributes["rhythm"] == "week"
+    # dosed only as needed: no amount per day
+    assert hass.states.get("sensor.demo_reef_dosing_demo_two_part_part_b").state == "unknown"
+
+    # removed from the ongoing dosing in ReefVista, and a new product
+    settings = server.overviews[1]["settings"]
+    settings["dosings"] = [settings["dosings"][1], {"agent": "Demo Trace", "parts": [{"name": "Demo Trace", "amount": 2,
+                                                                                     "unit": "cups", "rhythm": "day"}]}]
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.demo_reef_dosing_demo_calcium_mix").state == "unavailable"
+    trace = hass.states.get("sensor.demo_reef_dosing_demo_trace")
+    assert trace.state == "2"
+    assert trace.attributes["unit_of_measurement"] == "cups/d"

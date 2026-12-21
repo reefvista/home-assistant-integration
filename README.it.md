@@ -13,7 +13,15 @@ Ogni sensore ha come attributi:
 - `source` – `test` (test casalingo) o `icp`: un valore che non hai mai testato a casa viene dall'analisi ICP più recente che l'ha misurato (non “non rilevabile”), con la data del campione; allora anche `lab` e `analysis_number`. Appena c'è un valore da test casalingo, vale quello.
 - `rating` – `in_range`, `near_low` / `near_high` (appena fuori, dorato in ReefVista), `low` / `high` (fuori), `no_range`
 
-Un sensore **Ultima misurazione** mostra l'ora dell'ultima misurazione di ogni vasca.
+Un sensore **Ultima misurazione** mostra l'ora dell'ultima misurazione di ogni vasca. Per ogni vasca ci sono inoltre:
+
+- **Valori fuori intervallo** – quanti valori attivi sono fuori dal loro intervallo obiettivo (di poco o di molto); i loro nomi e
+  le valutazioni negli attributi `parameters` e `ratings`. Comodo per una notifica.
+- **Ultimo cambio d'acqua**, **Prossimo cambio d'acqua** e **Cambio d'acqua da fare** (acceso/spento) – dall'ultimo cambio d'acqua
+  che hai registrato con il calcolatore del sale (**Registra il cambio d'acqua**) e dall'intervallo della vasca in ReefVista. Senza un
+  cambio d'acqua registrato restano sconosciuti.
+- **Dosaggio …** – un sensore per prodotto (e componente) del dosaggio in corso in ReefVista con la quantità al giorno (una quantità
+  settimanale divisa per 7, sconosciuta per “al bisogno”), con `amount`, `rhythm` e `remark` come attributi.
 
 L'integrazione legge soltanto. Usa la chiave di lettura dell'accesso MCP di ReefVista, che non apre nient'altro sul server.
 

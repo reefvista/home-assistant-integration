@@ -115,6 +115,13 @@ class ReefVistaClient:
             raise ReefVistaError("Unexpected answer")
         return overview
 
+    async def measurements(self, tank: int, since: float, limit: int = 1000) -> list[dict[str, Any]]:
+        """Measurements and notes of one tank since a time (Unix seconds), newest first."""
+        measurements = await self.call("list_measurements", {"tank": tank, "since": str(int(since)), "limit": limit})
+        if not isinstance(measurements, list):
+            raise ReefVistaError("Unexpected answer")
+        return measurements
+
     async def icp_analyses(self, tank: int) -> list[dict[str, Any]]:
         """ICP lab analyses of one tank, newest sample first, with every element's value and status."""
         analyses = await self.call("list_icp_analyses", {"tank": tank})

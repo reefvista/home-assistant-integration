@@ -11,7 +11,8 @@ apply here too.
 | `custom_components/reefvista/api.py` | client of the server's read-only MCP endpoint `POST /mcp` (JSON-RPC, read key as Bearer) |
 | `…/__init__.py` | setup; removes the devices of tanks switched off in the options |
 | `…/coordinator.py` | asks `list_tanks` and `get_overview` per tank (except the switched-off ones) at the configured interval |
-| `…/sensor.py` | one device per tank; a sensor per active parameter (`latestPerValue`) and „Latest measurement“ |
+| `…/sensor.py` | one device per tank; a sensor per active parameter (`latestPerValue`), „Latest measurement“, values out of range, last/next water change (salt calculator notes from `list_measurements`), one per component of the ongoing dosing (`settings.dosings`) |
+| `…/binary_sensor.py` | water change due, per tank |
 | `…/rating.py` | rating against the target range, same rule as `nearRange` in ReefVista's `app.js` (25 % of the width = near) |
 | `…/config_flow.py` | setup (address + read key, checked), discovery by the ReefVista add-on (`async_step_hassio`, only the key is asked), reauth, options (interval, statistics, tanks: stored as `excluded_tanks`, so new tanks are on) |
 | `…/translations/` | en, de, it – every text in all three |

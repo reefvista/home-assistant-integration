@@ -52,8 +52,33 @@ def overview(tank_id: int) -> dict[str, Any]:
             {"id": "iodine", "name": "Iod", "unit": "mg/l", "decimals": 3, "min": 0.05, "max": 0.09, "additional": True},
             {"id": "sio4", "name": "Silikat", "unit": "mg/l", "decimals": 2, "max": 0.5, "additional": True},
         ],
-        "settings": {"tankName": next(t["name"] for t in TANKS if t["id"] == tank_id)},
+        "settings": {
+            "tankName": next(t["name"] for t in TANKS if t["id"] == tank_id),
+            "waterChangeIntervalDays": 14, "waterChangeLiters": 40,
+            "dosings": [
+                {"agent": "Demo Calcium Mix", "product": "demo-mix", "form": "solution",
+                 "parts": [{"component": "1", "name": "Mix", "amount": 30, "unit": "ml", "rhythm": "day"}], "remark": "pump at night"},
+                {"agent": "Demo Two Part", "product": "demo-two", "form": "powder",
+                 "parts": [{"component": "a", "name": "Part A", "amount": 3, "unit": "scoops", "rhythm": "week"},
+                           {"component": "b", "name": "Part B", "amount": None, "unit": "drops", "rhythm": "day"}]},
+            ],
+        },
     }
+
+
+# a water change recorded with the salt calculator (in Italian), and a salinity adjustment after it that is no water change
+WATER_CHANGE = 1767000000  # 2025-12-29 09:20 UTC
+
+
+def measurements(tank_id: int) -> list[dict[str, Any]]:
+    """Notes of the salt calculator, newest first (like the server)."""
+    if tank_id != 1:
+        return []
+    return [
+        {"id": 9, "time": WATER_CHANGE + 86400, "source": "salt", "note": "Salinity adjusted (salt calculator):\n• 1 l"},
+        {"id": 8, "time": WATER_CHANGE, "source": "salt", "note": "Cambio d'acqua (calcolatore del sale):\n• 40 l"},
+        {"id": 7, "time": WATER_CHANGE - 14 * 86400, "source": "salt", "note": "Water change (salt calculator):\n• 40 l"},
+    ]
 
 
 def icp_analyses() -> list[dict[str, Any]]:
@@ -78,6 +103,7 @@ class FakeServer:
         self.overviews = {t["id"]: overview(t["id"]) for t in TANKS}
         self.tanks = copy.deepcopy(TANKS)
         self.icp = {1: icp_analyses(), 2: []}
+        self.measurements = {t["id"]: measurements(t["id"]) for t in TANKS}
         self.status = 200
         self.calls: list[dict[str, Any]] = []
 
@@ -91,7 +117,7 @@ class FakeServer:
         else:
             name, args = data["params"]["name"], data["params"]["arguments"]
             answer = (self.tanks if name == "list_tanks" else self.icp[args["tank"]] if name == "list_icp_analyses"
-                      else self.overviews[args["tank"]])
+                      else self.measurements[args["tank"]] if name == "list_measurements" else self.overviews[args["tank"]])
             result = {"content": [{"type": "text", "text": json.dumps(answer)}], "isError": False}
         return AiohttpClientMockResponse(method, url, json={"jsonrpc": "2.0", "id": rpc_id, "result": result})
 

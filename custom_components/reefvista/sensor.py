@@ -1,8 +1,9 @@
-"""Sensors: one per active parameter of each tank (latest value) and the time of the latest measurement."""
+"""Sensors of each tank: one per active parameter (latest value), the time of the latest measurement, the values out of their
+target range, the last and next water change, and one per component of the ongoing dosing (amount per day)."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
@@ -48,6 +49,53 @@ def icp_reading(parameter_id: str, analyses: list[dict[str, Any]]) -> dict[str, 
     return None
 
 
+def reading(coordinator: ReefVistaCoordinator, tank_id: int, parameter_id: str) -> dict[str, Any]:
+    """Latest home-test value; only if there never was one, the newest ICP value of the element (with source "icp")."""
+    overview = coordinator.data.tanks.get(tank_id) or {}
+    test = (overview.get("latestPerValue") or {}).get(parameter_id) or {}
+    if isinstance(test.get("value"), (int, float)):
+        return {**test, "source": SOURCE_TEST}
+    icp = icp_reading(parameter_id, coordinator.data.icp.get(tank_id, []))
+    return {**icp, "source": SOURCE_ICP} if icp else {}
+
+
+def out_of_range(coordinator: ReefVistaCoordinator, tank_id: int) -> dict[str, str]:
+    """Rating by name of every switched-on parameter whose latest value is outside its target range (slightly or clearly)."""
+    result = {}
+    for parameter in (coordinator.data.tanks.get(tank_id) or {}).get("parameters", []):
+        if parameter.get("active") is False:
+            continue
+        value = reading(coordinator, tank_id, parameter["id"]).get("value")
+        rating = rate(value if isinstance(value, (int, float)) else None, parameter.get("min"), parameter.get("max"))
+        if rating not in (None, "in_range"):
+            result[parameter.get("name") or parameter["id"]] = rating
+    return result
+
+
+def next_water_change(overview: dict[str, Any] | None, last: float | None) -> datetime | None:
+    """Latest water change plus the tank's interval; None without a recorded water change, an interval or for a dissolved tank."""
+    settings = (overview or {}).get("settings") or {}
+    interval = settings.get("waterChangeIntervalDays")
+    if last is None or settings.get("dissolvedOn") or not isinstance(interval, (int, float)) or interval <= 0:
+        return None
+    return _time(last) + timedelta(days=interval)
+
+
+# Units of the ongoing dosing (ReefVista `DosingUnitWord`) with a translated unit per day; other units keep their own name
+DOSING_UNITS = {"ml", "g", "drops", "scoops", "capsules"}
+
+
+def dosing_parts(overview: dict[str, Any] | None) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:
+    """Every component of the ongoing dosing with its product, by a key that stays the same while product and component do."""
+    parts = {}
+    for dosing in ((overview or {}).get("settings") or {}).get("dosings") or []:
+        for index, part in enumerate(dosing.get("parts") or []):
+            product = dosing.get("product") or dosing.get("agent") or ""
+            component = part.get("component") or part.get("name") or str(index)
+            parts.setdefault(f"{product}|{dosing.get('form') or ''}|{component}", (dosing, part))
+    return parts
+
+
 def icon_key(parameter_id: str) -> str | None:
     """Translation key that selects the symbol of a parameter."""
     if parameter_id == "temperature":
@@ -70,7 +118,12 @@ async def async_setup_entry(
         for tank_id, overview in coordinator.data.tanks.items():
             if (key := f"{tank_id}_latest") not in known:
                 known.add(key)
-                new.append(LatestMeasurementSensor(coordinator, tank_id))
+                new += [LatestMeasurementSensor(coordinator, tank_id), OutOfRangeSensor(coordinator, tank_id),
+                        LastWaterChangeSensor(coordinator, tank_id), NextWaterChangeSensor(coordinator, tank_id)]
+            for dosing_key, (dosing, part) in dosing_parts(overview).items():
+                if (key := f"{tank_id}_dosing_{dosing_key}") not in known:
+                    known.add(key)
+                    new.append(DosingSensor(coordinator, tank_id, dosing_key, dosing, part))
             for parameter in overview.get("parameters", []):
                 if parameter.get("active") is False or (key := f"{tank_id}_{parameter['id']}") in known:
                     continue
@@ -144,12 +197,7 @@ class ValueSensor(ReefVistaEntity, SensorEntity):
         return {}
 
     def _reading(self) -> dict[str, Any]:
-        """Latest home-test value; only if there never was one, the newest ICP value of the element (with source "icp")."""
-        test = ((self.overview or {}).get("latestPerValue") or {}).get(self.parameter_id) or {}
-        if isinstance(test.get("value"), (int, float)):
-            return {**test, "source": SOURCE_TEST}
-        icp = icp_reading(self.parameter_id, self.coordinator.data.icp.get(self.tank_id, []))
-        return {**icp, "source": SOURCE_ICP} if icp else {}
+        return reading(self.coordinator, self.tank_id, self.parameter_id)
 
     @property
     def available(self) -> bool:
@@ -191,6 +239,100 @@ class LatestMeasurementSensor(ReefVistaEntity, SensorEntity):
     @property
     def native_value(self) -> datetime | None:
         return _time((self.overview or {}).get("latest", {}).get("time"))
+
+
+class OutOfRangeSensor(ReefVistaEntity, SensorEntity):
+    """Number of switched-on parameters whose latest value is outside the target range; their names and ratings as attributes."""
+
+    _attr_translation_key = "out_of_range"
+
+    def __init__(self, coordinator: ReefVistaCoordinator, tank_id: int) -> None:
+        super().__init__(coordinator, tank_id)
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{tank_id}_out_of_range"
+
+    @property
+    def native_value(self) -> int:
+        return len(out_of_range(self.coordinator, self.tank_id))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        ratings = out_of_range(self.coordinator, self.tank_id)
+        return {"parameters": list(ratings), "ratings": ratings}
+
+
+class LastWaterChangeSensor(ReefVistaEntity, SensorEntity):
+    """Time of the latest water change recorded with the salt calculator („Record water change“)."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_translation_key = "last_water_change"
+
+    def __init__(self, coordinator: ReefVistaCoordinator, tank_id: int) -> None:
+        super().__init__(coordinator, tank_id)
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{tank_id}_last_water_change"
+
+    @property
+    def native_value(self) -> datetime | None:
+        return _time(self.coordinator.data.water_changes.get(self.tank_id))
+
+
+class NextWaterChangeSensor(ReefVistaEntity, SensorEntity):
+    """Latest water change plus the interval of the tank (ReefVista: Settings → Water change), with the interval as attribute."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_translation_key = "next_water_change"
+
+    def __init__(self, coordinator: ReefVistaCoordinator, tank_id: int) -> None:
+        super().__init__(coordinator, tank_id)
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{tank_id}_next_water_change"
+
+    @property
+    def native_value(self) -> datetime | None:
+        return next_water_change(self.overview, self.coordinator.data.water_changes.get(self.tank_id))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        settings = (self.overview or {}).get("settings") or {}
+        return {"interval_days": settings.get("waterChangeIntervalDays"), "liters": settings.get("waterChangeLiters")}
+
+
+class DosingSensor(ReefVistaEntity, SensorEntity):
+    """Amount per day of one component of the ongoing dosing (a weekly amount divided by 7); unknown for a dose only as needed."""
+
+    def __init__(self, coordinator: ReefVistaCoordinator, tank_id: int, key: str, dosing: dict[str, Any],
+                 part: dict[str, Any]) -> None:
+        super().__init__(coordinator, tank_id)
+        self.key = key
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{tank_id}_dosing_{key}"
+        product = dosing.get("agent") or dosing.get("product") or ""
+        several = len(dosing.get("parts") or []) > 1
+        self._attr_translation_placeholders = {"product": f"{product} – {part.get('name')}" if several and part.get("name") else product}
+        unit = part.get("unit") or "ml"
+        if unit in DOSING_UNITS:
+            self._attr_translation_key = f"dosing_{unit}"
+        else:
+            self._attr_translation_key = "dosing"
+            self._attr_native_unit_of_measurement = f"{unit}/d"
+
+    def _entry(self) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        return dosing_parts(self.overview).get(self.key)
+
+    @property
+    def available(self) -> bool:
+        # Removed from the ongoing dosing in ReefVista: unavailable until the user removes the sensor
+        return super().available and self._entry() is not None
+
+    @property
+    def native_value(self) -> float | None:
+        if (entry := self._entry()) is None or not isinstance(amount := entry[1].get("amount"), (int, float)):
+            return None
+        return round(amount / 7, 2) if entry[1].get("rhythm") == "week" else amount
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        if (entry := self._entry()) is None:
+            return {}
+        dosing, part = entry
+        return {"amount": part.get("amount"), "rhythm": part.get("rhythm"), "remark": dosing.get("remark") or None}
 
 
 def _time(seconds: Any) -> datetime | None:
