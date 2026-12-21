@@ -29,7 +29,9 @@ The integration only reads. It uses the read key of ReefVista's MCP endpoint, wh
 
 By default the sensors have no long-term statistics. Home Assistant stores the time it asked for a value, not the time the value was
 measured, so a test done in the morning would appear in graphs at the next query. The history with the real times stays in ReefVista.
-If you want statistics anyway, switch them on in the options of the integration.
+If you want statistics anyway, switch them on in the options of the integration. The option only concerns the long-term
+statistics, not the history of the last days (that is set in Home Assistant's recorder). If you switch it off again, Home Assistant
+offers to delete the stored statistics under **Developer tools → Statistics**.
 
 ## Install
 

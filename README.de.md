@@ -29,7 +29,9 @@ Die Integration liest nur. Sie nutzt den Lese-Schlüssel des MCP-Zugangs von Ree
 
 Ab Werk haben die Sensoren keine Langzeitstatistik. Home Assistant speichert die Zeit, zu der es nach einem Wert gefragt hat, nicht die
 Zeit der Messung; ein Test vom Morgen erschiene in Grafiken erst bei der nächsten Abfrage. Der Verlauf mit den echten Zeiten bleibt in
-ReefVista. Wer die Statistik trotzdem will, schaltet sie in den Optionen der Integration ein.
+ReefVista. Wer die Statistik trotzdem will, schaltet sie in den Optionen der Integration ein. Die Option betrifft nur die Langzeitstatistik,
+nicht den Verlauf der letzten Tage (den regelt der Recorder von Home Assistant). Schaltest du sie wieder aus, bietet Home Assistant
+unter **Entwicklerwerkzeuge → Statistiken** an, die gespeicherten Statistiken zu löschen.
 
 ## Installieren
 

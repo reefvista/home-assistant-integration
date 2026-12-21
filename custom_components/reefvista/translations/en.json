@@ -51,7 +51,7 @@
         },
         "data_description": {
           "scan_minutes": "How often Home Assistant asks the server for new values",
-          "statistics": "Off: no graphs or statistics in Home Assistant, the history stays in ReefVista. Home Assistant would store the time of the query, not the time of the measurement.",
+          "statistics": "Only the long-term statistics (graphs over months), not the history of the last days: that is set in Home Assistant's recorder. Home Assistant would store the time of the query, not the time of the measurement; the real history stays in ReefVista. If you switch it off after it was on, Home Assistant reports “no longer has a state class” under Settings → Repairs and offers to delete the stored statistics under Developer tools → Statistics.",
           "tanks": "Tanks that appear in Home Assistant as a device with sensors. A tank you switch off is removed together with its device and sensors; tanks you add later in ReefVista are on."
         }
       }

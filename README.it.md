@@ -29,7 +29,9 @@ L'integrazione legge soltanto. Usa la chiave di lettura dell'accesso MCP di Reef
 
 Di serie i sensori non hanno statistiche a lungo termine. Home Assistant salva l'ora in cui ha chiesto un valore, non quella della
 misurazione: un test fatto al mattino comparirebbe nei grafici solo alla richiesta successiva. Lo storico con gli orari veri resta in
-ReefVista. Se vuoi comunque le statistiche, attivale nelle opzioni dell'integrazione.
+ReefVista. Se vuoi comunque le statistiche, attivale nelle opzioni dell'integrazione. L'opzione riguarda solo le statistiche a lungo termine,
+non lo storico degli ultimi giorni (quello lo regola il recorder di Home Assistant). Se le disattivi di nuovo, Home Assistant offre in
+**Strumenti per sviluppatori → Statistiche** di eliminare le statistiche salvate.
 
 ## Installazione
 
