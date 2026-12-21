@@ -51,7 +51,7 @@
         },
         "data_description": {
           "scan_minutes": "Ogni quanto Home Assistant chiede al server i nuovi valori",
-          "statistics": "Spento: niente grafici né statistiche in Home Assistant, lo storico resta in ReefVista. Home Assistant salverebbe l'ora della richiesta, non quella della misurazione.",
+          "statistics": "Solo le statistiche a lungo termine (grafici su mesi), non lo storico degli ultimi giorni: quello lo regola il recorder di Home Assistant. Home Assistant salverebbe l'ora della richiesta, non quella della misurazione; lo storico vero resta in ReefVista. Se le disattivi dopo averle attivate, Home Assistant segnala in Impostazioni → Riparazioni che il sensore «non ha più una classe di stato» e in Strumenti per sviluppatori → Statistiche offre di eliminare le statistiche salvate.",
           "tanks": "Vasche che compaiono in Home Assistant come dispositivo con sensori. Una vasca deselezionata viene rimossa insieme al dispositivo e ai sensori; le vasche che aggiungi più tardi in ReefVista sono attive."
         }
       }

@@ -51,7 +51,7 @@
         },
         "data_description": {
           "scan_minutes": "Wie oft Home Assistant den Server nach neuen Werten fragt",
-          "statistics": "Aus: keine Grafiken und Statistiken in Home Assistant, der Verlauf bleibt in ReefVista. Home Assistant würde die Zeit der Abfrage speichern, nicht die Zeit der Messung.",
+          "statistics": "Nur die Langzeitstatistik (Grafiken über Monate), nicht der Verlauf der letzten Tage: Den regelt der Recorder von Home Assistant. Home Assistant würde die Zeit der Abfrage speichern, nicht die Zeit der Messung; der echte Verlauf bleibt in ReefVista. Schaltest du sie wieder aus, meldet Home Assistant unter Einstellungen → Reparaturen „hat keine Zustandsklasse mehr“ und bietet unter Entwicklerwerkzeuge → Statistiken an, die gespeicherten Statistiken zu löschen.",
           "tanks": "Becken, die in Home Assistant als Gerät mit Sensoren erscheinen. Ein abgewähltes Becken wird samt Gerät und Sensoren entfernt; Becken, die du später in ReefVista anlegst, sind eingeschaltet."
         }
       }
