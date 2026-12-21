@@ -15,7 +15,7 @@ from .api import ReefVistaClient
 from .const import CONF_EXCLUDED_TANKS, DOMAIN
 from .coordinator import ReefVistaConfigEntry, ReefVistaCoordinator
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ReefVistaConfigEntry) -> bool:

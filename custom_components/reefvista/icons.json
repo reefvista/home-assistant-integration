@@ -2,6 +2,15 @@
   "entity": {
     "sensor": {
       "latest_measurement": { "default": "mdi:calendar-clock" },
+      "out_of_range": { "default": "mdi:alert-circle-outline" },
+      "last_water_change": { "default": "mdi:water-sync" },
+      "next_water_change": { "default": "mdi:calendar-sync" },
+      "dosing": { "default": "mdi:eyedropper" },
+      "dosing_ml": { "default": "mdi:eyedropper" },
+      "dosing_g": { "default": "mdi:eyedropper" },
+      "dosing_drops": { "default": "mdi:eyedropper" },
+      "dosing_scoops": { "default": "mdi:eyedropper" },
+      "dosing_capsules": { "default": "mdi:eyedropper" },
       "calcium": { "default": "mdi:alpha-c-circle-outline" },
       "magnesium": { "default": "mdi:alpha-m-circle-outline" },
       "kh": { "default": "mdi:alpha-k-circle-outline" },
@@ -24,6 +33,9 @@
       "orp": { "default": "mdi:flash-outline" },
       "conductivity": { "default": "mdi:sine-wave" },
       "lab_value": { "default": "mdi:test-tube" }
+    },
+    "binary_sensor": {
+      "water_change_due": { "default": "mdi:water-alert" }
     }
   }
 }
